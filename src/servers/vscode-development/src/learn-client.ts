@@ -26,11 +26,14 @@ export async function getLearnClient(): Promise<Client> {
     });
 
     const transport = new StreamableHTTPClientTransport(new URL(LEARN_MCP_URL));
-    await client.connect(transport);
-
-    clientInstance = client;
-    connectionPromise = null;
-    return client;
+    try {
+      await client.connect(transport);
+      clientInstance = client;
+      return client;
+    } catch (err) {
+      connectionPromise = null;
+      throw err;
+    }
   })();
 
   return connectionPromise;

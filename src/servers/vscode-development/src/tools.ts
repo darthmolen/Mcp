@@ -41,6 +41,7 @@ export function registerTools(server: McpServer): void {
         .describe("Optional API scope filter"),
       top: z
         .number()
+        .int()
         .min(1)
         .max(20)
         .default(5)
@@ -76,6 +77,10 @@ export function registerTools(server: McpServer): void {
       url: z
         .string()
         .url()
+        .refine((u) => {
+          const host = new URL(u).hostname;
+          return host.endsWith("microsoft.com") || host.endsWith("visualstudio.com");
+        }, "URL must be a microsoft.com or visualstudio.com domain")
         .describe("Full URL of the doc page to fetch"),
     },
     async ({ url }) => {
@@ -105,6 +110,7 @@ export function registerTools(server: McpServer): void {
         .describe("Programming language filter"),
       top: z
         .number()
+        .int()
         .min(1)
         .max(10)
         .default(5)
@@ -144,6 +150,7 @@ export function registerTools(server: McpServer): void {
         .describe("Optional refinement to narrow the topic search"),
       top: z
         .number()
+        .int()
         .min(1)
         .max(10)
         .default(5)

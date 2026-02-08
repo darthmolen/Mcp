@@ -32,8 +32,17 @@ async function main(): Promise<void> {
     await server.connect(transport);
 
     const httpServer = http.createServer(async (req, res) => {
-      if (req.url === "/mcp") {
-        await transport.handleRequest(req, res);
+      const { pathname } = new URL(req.url ?? "/", `http://localhost:${PORT}`);
+      if (pathname === "/mcp") {
+        try {
+          await transport.handleRequest(req, res);
+        } catch (err) {
+          console.error("Error handling MCP request:", err);
+          if (!res.headersSent) {
+            res.writeHead(500);
+            res.end("Internal server error");
+          }
+        }
       } else {
         res.writeHead(404);
         res.end("Not found");
@@ -44,11 +53,14 @@ async function main(): Promise<void> {
       console.error(`VS Code Ext Dev MCP server listening on http://localhost:${PORT}/mcp`);
     });
 
-    process.on("SIGINT", async () => {
+    const shutdown = async () => {
       await disconnectLearnClient();
-      httpServer.close();
+      await new Promise<void>((resolve) => httpServer.close(() => resolve()));
       process.exit(0);
-    });
+    };
+
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
   } else {
     const transport = new StdioServerTransport();
     await server.connect(transport);
